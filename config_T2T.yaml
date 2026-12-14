@@ -1,0 +1,251 @@
+global_threads: 22
+global_memory_gb: 88
+overwrite: false
+cleanup_intermediate_files: true
+pipeline_log_file: "pipeline_execution.log"
+stop_on_sample_error: true
+
+# Required
+genome_fasta: "/data/Genomes/T2T/chm13v2.0.fa"
+genome_annotation_gtf: "/data/TE_expression/gencode.v49.T2T_liftoff.AGAT.fixed.gtf"
+sortmerna_db_path: "/data/TE_expression/smr_v4.3_fast_db.fasta"
+telocal_te_locInd: "/data/TE_expression/T2T-CHM13v2_rmsk_TE.gtf.locInd"
+singularity_image_telocal: "/data/TE_expression/telocal.sif"
+te_locations_file_for_classification: "/data/TE_expression/T2T-CHM13v2_rmsk_TE.gtf.locInd.locations"
+
+
+# Optional
+custom_rrna_gtf_for_classification: "/data/TE_expression/rRNA.gtf"
+custom_rrna_bed_for_classification: "/data/TE_expression/rRNA.bed"
+star_genome_dir: "/data/TE_expression/star_index/"
+rseqc_bed_annotation: "/data/TE_expression/annotation_for_rseqc.bed"
+sortmerna_index_dir: "/data/TE_expression/sortmerna_index/"
+bowtie2_index_prefix: "/data/TE_expression/bowtie_index/chm13v2.0.fa"
+
+
+tool_paths:
+  star: "STAR"
+  samtools: "samtools"
+  fastqc: "fastqc"
+  fastp: "fastp"
+  picard: "picard"
+  featureCounts: "featureCounts"
+  sortmerna: "sortmerna"
+  rscript: "Rscript"
+  umi_tools: "umi_tools"
+  rseqc_infer_experiment_path: "infer_experiment.py"
+  multiqc: "multiqc"
+  telocal: "TElocal"
+  bamCoverage: "bamCoverage"
+  stringtie: "stringtie"
+  eastr: "eastr"
+  bowtie2-build: "bowtie2-build"
+  gffcompare: "gffcompare"
+
+
+fastqc_report: false
+fastqc_options:
+  threads: null # Uses global_threads if null
+
+fastp_options:
+  enable: true
+  length_required: 20
+  average_qual: 20
+  detect_adapter_for_pe: true
+  extra_params: "-x"
+  enable_correction: true
+  threads: null # Uses global_threads if null
+  extra_params: ""
+
+run_umi_tools_fastq_extract: false
+umi_tools_fastq_extract_options:
+  bc_pattern: "NNNNNNNNNNNN"
+  log_file_suffix: "_umi_extract.log"
+  extra_params: ""
+
+run_rrna_removal: true
+sortmerna_options:
+  threads: null 
+  extra_params: ""
+  overwrite_index: false
+  use_no_best: true
+
+run_fastqc_processed: false
+
+overwrite_star_index: false
+run_alignment: true
+star_options:
+  threads: null # Uses global_threads if null
+  twopass_mode: "Basic"
+  out_filter_type: "BySJout"
+  out_sam_strand_field: "intronMotif"
+  out_sam_attributes: ["NH", "HI", "AS", "nM", "NM", "MD", "jM", "jI", "XS"]
+  out_sam_type: "BAM SortedByCoordinate"
+  win_anchor_multimap_nmax: 200
+  out_filter_multimap_nmax: 100
+  limitGenomeGenerateRAM_gb: null # Uses global_memory_gb if null
+  limitBAMsortRAM_gb: null # Uses global_memory_gb if null
+  extra_params: "--limitSjdbInsertNsj 2000000"
+
+check_strandness: true
+strandness_sample_size: 100000
+strandness_mapq: 30
+
+run_deduplication: false
+deduplication_method: "umi_tools"
+
+umi_tools_options:
+  method: "directional"
+  threads: null
+
+picard_options:
+  jar_path: "picard.jar"
+  memory_gb: null # Uses global_memory_gb if null, for relevant Picard tools
+  extra_params: "REMOVE_DUPLICATES=false CREATE_INDEX=true VALIDATION_STRINGENCY=SILENT"
+
+run_qualimap: true
+qualimap_options:
+  threads: null # Uses global_threads if null
+  java_mem_gb: null # Uses global_memory_gb if null
+
+run_bamcoverage: true
+bamcoverage_options:
+  threads: null # Uses global_threads if null
+  normalize_using: "RPKM"
+  bin_size: 50
+  smooth_length: 150
+  extra_params: "--exactScaling"
+
+run_quantification: true
+featurecounts_options:
+  threads: null # Uses global_threads if null
+  feature_type: "exon"
+  attribute_type: "gene_id"
+
+run_te_analysis: true
+run_telocal: true
+telocal_options:
+  use_singularity: true
+  mode: "multi"
+
+run_differential_expression: true
+deseq2_options:
+  run_te_classification_step_deseq: true
+  te_steps_files_to_analyze: "all"
+  control_group: "control"
+  treatment_group: "treatment"
+  analysis_type: "genes,telocal"
+  use_lfc_shrinkage: false
+  svalue_cutoff: 0.01
+  alpha: 0.05
+  lfc_threshold: 1.0
+  min_count_sum_for_filtering: 10
+  min_samples_with_min_count: 2
+  min_count_per_sample_for_filtering: 5
+
+run_multiqc: true
+multiqc_options:
+  extra_params: ""
+  threads: null # Uses global_threads if null and if MultiQC supports it
+
+run_transcriptome_assembly: true
+
+eastr_options:
+  enable: true
+  threads: null
+  extra_params: ""
+
+stringtie_options:
+  merger_tool: "stringtie" # can be gffcompare or stringtie
+  enable_assembly: true
+  nascent_aware: true
+  threads: null
+  assembly_junction_base_min_coverage: 2
+  assembly_min_read_coverage: 2
+  assembly_min_isoform_fraction_of_bundle: 0.01
+  assembly_disable_trimming: false
+  assembly_min_length: 200
+  assembly_extra_params: ""
+  assembly_use_reference_gtf: true
+  enable_merge: true
+  merge_use_reference_gtf: false
+  merge_min_input_transcripts_in_bundle: 1
+  merge_min_isoform_abundance: 0.01
+  merge_min_length: 50
+  merge_label_prefix: "MSTRG"
+  merge_output_gtf_name: "merged_assembly.gtf"
+  merge_extra_params: ""
+  overwrite_assembly_output: false
+  overwrite_merge_output: false
+  
+run_te_classification: true
+
+te_classification_options:
+  enable: true
+  classification_output_dir_name: "classification_results"
+  min_overlap_bp: 30
+  apply_group_filter_after_each_step: false
+  group_filter_min_samples_control: 2
+  group_filter_min_samples_treatment: 2
+  group_filter_min_counts_per_sample: 10
+  unknown_satellite_keywords: ["Unknown", "Satellite", "Simple_repeat", "Low_complexity"]
+  standalone_te_overlap_fraction_tx: 0.80
+  enable_standalone_te_length_filter: true
+  standalone_te_length_ranges_by_superfamily:
+    LINE: "4000-10000"
+    SINE: "80-600"
+    Retroposon: "500-5000"
+    LTR: "5000-13000"
+    DNA: "1000-10000"
+
+  classification_step_order:
+    - "classify_unknown_satellite_tes"
+    - "classify_by_rrna"
+    - "classify_by_assembly_novel_exons"
+    - "classify_readthrough"
+    - "classify_by_ref_3utr"
+    - "classify_by_ref_5utr"
+    - "classify_standalone_tes"
+    - "classify_by_ref_lnc_exons"
+    - "classify_by_ref_pseudogene_exons"
+    - "classify_intron_retention"
+    - "classify_chimeric_initiation"
+    - "classify_chimeric_termination"
+    - "classify_chimeric_exonized"
+    - "classify_chimeric_exonic"
+
+  lncrna_gene_types_in_gtf: ["lncRNA"]
+  pseudogene_gene_types_in_gtf:
+    - IG_pseudogene
+    - IG_C_pseudogene
+    - IG_J_pseudogene
+    - IG_V_pseudogene
+    - TR_V_pseudogene
+    - TR_J_pseudogene
+    - Mt_tRNA_pseudogene
+    - tRNA_pseudogene
+    - snoRNA_pseudogene
+    - snRNA_pseudogene
+    - scRNA_pseudogene
+    - rRNA_pseudogene
+    - misc_RNA_pseudogene
+    - miRNA_pseudogene
+    - pseudogene
+    - processed_pseudogene
+    - polymorphic_pseudogene
+    - retrotransposed
+    - transcribed_processed_pseudogene
+    - transcribed_unprocessed_pseudogene
+    - transcribed_unitary_pseudogene
+    - translated_processed_pseudogene
+    - translated_unprocessed_pseudogene
+    - unitary_pseudogene
+    - unprocessed_pseudogene
+
+  run_final_group_filter: false
+  final_group_filter_options:
+    min_count_per_sample: 0
+    min_samples_in_group_with_min_count: 0
+    classification_label_if_excluded: "Filtered:Low_Group_Expression"
+
+te_steps_files_to_analyze: "all"
